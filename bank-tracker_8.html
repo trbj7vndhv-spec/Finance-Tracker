@@ -1,0 +1,2277 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Alpi Finance — Personal Tracker</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ─── LOCK SCREEN ───────────────────────────────────────── */
+    #lock-screen {
+      position: fixed;
+      inset: 0;
+      background: #090C13;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    #lock-screen .lock-brand {
+      font-family: 'Syne', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #C9A44B;
+      letter-spacing: -0.02em;
+    }
+
+    #lock-screen .lock-sub {
+      font-family: 'Manrope', sans-serif;
+      font-size: 0.85rem;
+      color: #6E7896;
+      margin-top: -1rem;
+    }
+
+    #lock-screen .lock-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.75rem;
+      background: #0F1320;
+      border: 1px solid rgba(255,255,255,0.07);
+      border-radius: 18px;
+      padding: 2rem 2.5rem;
+      min-width: 280px;
+    }
+
+    #lock-screen input[type="password"] {
+      text-align: center;
+      font-size: 1.4rem;
+      letter-spacing: 0.3em;
+      padding: 0.75rem 1rem;
+      border-radius: 10px;
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.11);
+      color: #E8ECF5;
+      font-family: 'DM Mono', monospace;
+      outline: none;
+    }
+
+    #lock-screen input[type="password"]:focus {
+      border-color: #C9A44B;
+    }
+
+    #lock-error {
+      font-size: 0.8rem;
+      color: #F4605E;
+      min-height: 1rem;
+    }
+
+    #lock-screen button {
+      width: 100%;
+      padding: 0.7rem;
+      background: #C9A44B;
+      color: #090C13;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Manrope', sans-serif;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+    }
+
+    body.locked { overflow: hidden; }
+  </style>
+  <style>
+    /* ─── TOKENS ────────────────────────────────────────────── */
+    :root {
+      --bg:          #090C13;
+      --surface:     #0F1320;
+      --card:        #141929;
+      --card-hover:  #19203300;
+      --border:      rgba(255,255,255,0.07);
+      --border-mid:  rgba(255,255,255,0.11);
+      --gold:        #C9A44B;
+      --gold-soft:   rgba(201,164,75,0.12);
+      --gold-glow:   rgba(201,164,75,0.25);
+      --green:       #2DD9A5;
+      --green-soft:  rgba(45,217,165,0.10);
+      --red:         #F4605E;
+      --red-soft:    rgba(244,96,94,0.10);
+      --blue:        #5B9CF5;
+      --blue-soft:   rgba(91,156,245,0.10);
+      --ink:         #E8ECF5;
+      --muted:       #6E7896;
+      --muted2:      #9199B2;
+      --accounts-color: #5B9CF5;
+      --investments-color: #C9A44B;
+      --debts-color: #F4605E;
+      --shadow-card: 0 4px 24px rgba(0,0,0,0.4);
+      --shadow-hero: 0 8px 48px rgba(0,0,0,0.5);
+      --radius-xl:   28px;
+      --radius-lg:   18px;
+      --radius-md:   12px;
+      --radius-sm:   8px;
+    }
+
+    :root[data-theme="light"] {
+      --bg:          #F2EDE4;
+      --surface:     rgba(255,252,246,0.92);
+      --card:        rgba(255,255,255,0.88);
+      --border:      rgba(30,25,15,0.09);
+      --border-mid:  rgba(30,25,15,0.14);
+      --gold:        #A0762A;
+      --gold-soft:   rgba(160,118,42,0.10);
+      --gold-glow:   rgba(160,118,42,0.20);
+      --green:       #1A9E74;
+      --green-soft:  rgba(26,158,116,0.10);
+      --red:         #C94040;
+      --red-soft:    rgba(201,64,64,0.10);
+      --blue:        #2F6FCC;
+      --blue-soft:   rgba(47,111,204,0.10);
+      --ink:         #1C2030;
+      --muted:       #7A8095;
+      --muted2:      #5A6078;
+      --accounts-color: #2F6FCC;
+      --investments-color: #A0762A;
+      --debts-color: #C94040;
+      --shadow-card: 0 4px 20px rgba(40,30,10,0.10);
+      --shadow-hero: 0 8px 40px rgba(40,30,10,0.15);
+    }
+
+    /* ─── RESET ─────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: 'Manrope', sans-serif;
+      color: var(--ink);
+      background: var(--bg);
+      transition: background 240ms, color 240ms;
+    }
+
+    :root[data-theme="dark"] body {
+      background:
+        radial-gradient(ellipse 60% 40% at 0% 0%, rgba(201,164,75,0.08) 0%, transparent 60%),
+        radial-gradient(ellipse 50% 40% at 100% 0%, rgba(91,156,245,0.06) 0%, transparent 60%),
+        var(--bg);
+    }
+
+    :root[data-theme="light"] body {
+      background:
+        radial-gradient(ellipse 60% 40% at 0% 0%, rgba(201,164,75,0.12) 0%, transparent 50%),
+        radial-gradient(ellipse 50% 40% at 100% 0%, rgba(91,156,245,0.07) 0%, transparent 50%),
+        var(--bg);
+    }
+
+    /* ─── TYPOGRAPHY ────────────────────────────────────────── */
+    h1, h2, h3 { margin: 0; line-height: 1.1; font-family: 'Syne', sans-serif; }
+    h1 { font-size: clamp(1.8rem, 4vw, 3rem); font-weight: 800; }
+    h2 { font-size: clamp(1.3rem, 2.5vw, 1.8rem); font-weight: 700; }
+    h3 { font-size: 1.15rem; font-weight: 700; }
+
+    p { margin: 0; }
+
+    .mono {
+      font-family: 'DM Mono', monospace;
+      letter-spacing: -0.02em;
+    }
+
+    .kicker {
+      font-size: 0.7rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.13em;
+      color: var(--gold);
+      margin-bottom: 0.45rem;
+    }
+
+    /* ─── LAYOUT ────────────────────────────────────────────── */
+    .shell {
+      width: min(1200px, calc(100% - 2rem));
+      margin: 0 auto;
+      padding: 2rem 0 5rem;
+      display: grid;
+      gap: 1.2rem;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.2rem; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+
+    /* ─── SURFACE ────────────────────────────────────────────── */
+    .surface {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xl);
+      backdrop-filter: blur(20px);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+    }
+
+    /* ─── TOPBAR ─────────────────────────────────────────────── */
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.85rem 1.5rem;
+    }
+
+    .brand {
+      font-family: 'Syne', sans-serif;
+      font-weight: 800;
+      font-size: 1.1rem;
+      color: var(--gold);
+      letter-spacing: -0.02em;
+    }
+
+    .brand span { color: var(--muted2); font-weight: 400; }
+
+    .topbar-actions { display: flex; gap: 0.6rem; }
+
+    /* ─── HERO ───────────────────────────────────────────────── */
+    .hero {
+      padding: 2rem 2rem 1.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--radius-xl);
+      background: radial-gradient(ellipse 70% 100% at 90% -20%, var(--gold-glow), transparent 60%);
+      pointer-events: none;
+    }
+
+    .hero-inner {
+      position: relative;
+      z-index: 1;
+      display: grid;
+      grid-template-columns: 0.85fr 1.15fr;
+      gap: 2rem;
+      align-items: center;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-left {}
+
+    .hero-greeting {
+      font-size: 0.88rem;
+      color: var(--muted2);
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+    }
+
+    .net-worth-block { margin-top: 1.2rem; }
+    .net-worth-label {
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 0.35rem;
+    }
+
+    .net-worth-amount {
+      font-family: 'DM Mono', monospace;
+      font-size: clamp(2.2rem, 5vw, 3.6rem);
+      font-weight: 500;
+      letter-spacing: -0.03em;
+      color: var(--ink);
+      line-height: 1;
+    }
+
+    .net-worth-delta {
+      margin-top: 0.6rem;
+      font-size: 0.88rem;
+      color: var(--muted);
+      font-weight: 500;
+    }
+
+    .delta-up   { color: var(--green); }
+    .delta-down { color: var(--red); }
+
+    /* ─── CHART ──────────────────────────────────────────────── */
+    .hero-right {
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .chart-container {
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1rem 1rem 0.5rem;
+    }
+
+    :root[data-theme="light"] .chart-container {
+      background: rgba(0,0,0,0.025);
+    }
+
+    .chart-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 0.5rem;
+    }
+
+    .chart-title { font-size: 0.78rem; color: var(--muted); font-weight: 500; }
+    .chart-caption { font-size: 0.72rem; color: var(--muted); }
+
+    .trend-chart { width: 100%; display: block; }
+
+    .trend-area {
+      fill: url(#trend-gradient);
+    }
+
+    .trend-line {
+      fill: none;
+      stroke: var(--gold);
+      stroke-width: 2.5;
+      stroke-linejoin: round;
+      stroke-linecap: round;
+    }
+
+    #trend-points circle {
+      fill: var(--bg);
+      stroke: var(--gold);
+      stroke-width: 2.5;
+    }
+
+    .chart-labels {
+      display: flex;
+      justify-content: space-between;
+      gap: 0.5rem;
+      padding: 0.4rem 0.2rem 0.2rem;
+    }
+
+    .chart-labels > div {
+      text-align: center;
+      font-size: 0.68rem;
+      color: var(--muted);
+      line-height: 1.4;
+    }
+
+    .chart-labels > div strong {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-weight: 400;
+      font-size: 0.72rem;
+      color: var(--muted2);
+    }
+
+    /* ─── PIE ───────────────────────────────────────────────── */
+    .allocation-row {
+      display: flex;
+      align-items: center;
+      gap: 1.2rem;
+      background: rgba(255,255,255,0.025);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 0.9rem 1.1rem;
+    }
+
+    :root[data-theme="light"] .allocation-row {
+      background: rgba(0,0,0,0.025);
+    }
+
+    .allocation-track  { fill: none; stroke: rgba(255,255,255,0.05); stroke-width: 14; }
+    :root[data-theme="light"] .allocation-track { stroke: rgba(0,0,0,0.05); }
+    .allocation-segment { fill: none; stroke-width: 14; transition: stroke-dasharray 0.4s ease; }
+    .accounts-segment    { stroke: var(--accounts-color); }
+    .investments-segment { stroke: var(--investments-color); }
+    .debts-segment       { stroke: var(--debts-color); }
+
+    .allocation-chart { width: 80px; height: 80px; flex-shrink: 0; }
+
+    .pie-legend { display: flex; flex-direction: column; gap: 0.4rem; flex: 1; }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.78rem;
+    }
+    .legend-dot {
+      width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0;
+    }
+    .accounts-dot    { background: var(--accounts-color); }
+    .investments-dot { background: var(--investments-color); }
+    .debts-dot       { background: var(--debts-color); }
+
+    .legend-item strong { display: block; font-size: 0.8rem; }
+    .legend-item span   { color: var(--muted); }
+
+    /* ─── STAT CARDS ─────────────────────────────────────────── */
+    .stat-strip { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0.85rem; }
+
+    .stat-card {
+      padding: 1rem 1.2rem;
+      display: grid;
+      gap: 0.35rem;
+    }
+
+    .stat-label {
+      font-size: 0.75rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.09em;
+    }
+
+    .stat-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.35rem;
+      font-weight: 500;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-icon {
+      font-size: 1.25rem;
+      margin-bottom: 0.2rem;
+    }
+
+    .stat-accounts    { border-top: 2px solid var(--blue); }
+    .stat-accounts .stat-value { color: var(--blue); }
+    .stat-accounts .stat-label { color: var(--blue); opacity: 0.7; }
+
+    .stat-gold        { border-top: 2px solid var(--gold); }
+    .stat-gold .stat-value { color: var(--gold); }
+    .stat-gold .stat-label { color: var(--gold); opacity: 0.7; }
+
+    .stat-investments { border-top: 2px solid var(--green); }
+    .stat-investments .stat-value { color: var(--green); }
+    .stat-investments .stat-label { color: var(--green); opacity: 0.7; }
+
+    .stat-debts       { border-top: 2px solid var(--red); }
+    .stat-debts .stat-value { color: var(--red); }
+    .stat-debts .stat-label { color: var(--red); opacity: 0.7; }
+
+    /* ─── PANEL ──────────────────────────────────────────────── */
+    .panel { padding: 1.5rem; }
+
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 1.4rem;
+      gap: 1rem;
+    }
+
+    .panel-note {
+      font-size: 0.83rem;
+      color: var(--muted);
+      line-height: 1.5;
+      max-width: 36ch;
+      text-align: right;
+    }
+
+    /* ─── TABS ───────────────────────────────────────────────── */
+    .tab-nav {
+      display: flex;
+      gap: 0.4rem;
+      padding: 0.4rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: fit-content;
+    }
+
+    .tab-btn {
+      padding: 0.55rem 1.4rem;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Manrope', sans-serif;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: transparent;
+      color: var(--muted);
+      transition: all 180ms;
+    }
+
+    .tab-btn.active {
+      background: var(--gold);
+      color: #0B0E17;
+    }
+
+    :root[data-theme="light"] .tab-btn.active { color: #fff; }
+
+    .tab-panel { display: none; }
+    .tab-panel.active { display: grid; gap: 1.2rem; }
+
+    /* ─── FORMS ──────────────────────────────────────────────── */
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 0.35rem;
+      font-size: 0.82rem;
+      font-weight: 500;
+      color: var(--muted2);
+    }
+
+    input, textarea, select {
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border-mid);
+      border-radius: var(--radius-sm);
+      color: var(--ink);
+      font-family: 'DM Mono', monospace;
+      font-size: 0.9rem;
+      padding: 0.6rem 0.85rem;
+      width: 100%;
+      transition: border-color 150ms;
+      outline: none;
+    }
+
+    :root[data-theme="light"] input,
+    :root[data-theme="light"] textarea,
+    :root[data-theme="light"] select {
+      background: rgba(0,0,0,0.04);
+    }
+
+    input:focus, textarea:focus, select:focus {
+      border-color: var(--gold);
+    }
+
+    input::placeholder { color: var(--muted); }
+
+    textarea { resize: vertical; line-height: 1.5; font-family: 'Manrope', sans-serif; }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.85rem;
+    }
+
+    .form-grid-3 { grid-template-columns: repeat(3, 1fr); }
+
+    .form-actions {
+      display: flex;
+      gap: 0.6rem;
+      flex-wrap: wrap;
+      margin-top: 1rem;
+    }
+
+    /* ─── BUTTONS ────────────────────────────────────────────── */
+    button {
+      font-family: 'Manrope', sans-serif;
+      font-size: 0.85rem;
+      font-weight: 600;
+      padding: 0.65rem 1.2rem;
+      border: none;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      transition: opacity 160ms, transform 100ms;
+    }
+
+    button:active { transform: scale(0.97); }
+
+    button.primary {
+      background: var(--gold);
+      color: #0B0E17;
+    }
+
+    :root[data-theme="light"] button.primary { color: #fff; }
+
+    button.secondary {
+      background: rgba(255,255,255,0.07);
+      color: var(--ink);
+      border: 1px solid var(--border-mid);
+    }
+
+    :root[data-theme="light"] button.secondary {
+      background: rgba(0,0,0,0.06);
+    }
+
+    button.ghost {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid var(--border);
+    }
+
+    button.danger {
+      background: var(--red-soft);
+      color: var(--red);
+      border: 1px solid rgba(244,96,94,0.2);
+    }
+
+    button.sm { padding: 0.45rem 0.85rem; font-size: 0.78rem; }
+
+    /* ─── BREAKDOWN SECTION ──────────────────────────────────── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+
+    .section-badge {
+      display: inline-block;
+      padding: 0.25rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+    }
+
+    .badge-blue   { background: var(--blue-soft);  color: var(--blue); }
+    .badge-gold   { background: var(--gold-soft);  color: var(--gold); }
+    .badge-green  { background: var(--green-soft); color: var(--green); }
+    .badge-red    { background: var(--red-soft);   color: var(--red); }
+
+    .breakdown-list { display: grid; gap: 0.6rem; }
+
+    .breakdown-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      padding: 0.85rem 1rem;
+    }
+
+    .breakdown-field-name {
+      font-size: 0.82rem;
+      color: var(--muted2);
+      margin-bottom: 0.2rem;
+    }
+
+    .breakdown-field-value {
+      font-family: 'DM Mono', monospace;
+      font-size: 1rem;
+      font-weight: 500;
+    }
+
+    .breakdown-controls { display: grid; gap: 0.5rem; }
+
+    .breakdown-set-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .breakdown-btn-row { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-top: 0.2rem; }
+
+    /* ─── HISTORY ────────────────────────────────────────────── */
+    .history-scroller {
+      height: 44rem;
+      overflow-y: auto;
+      display: grid;
+      gap: 0.75rem;
+      padding-right: 0.3rem;
+    }
+
+    .history-scroller::-webkit-scrollbar { width: 4px; }
+    .history-scroller::-webkit-scrollbar-track { background: transparent; }
+    .history-scroller::-webkit-scrollbar-thumb {
+      background: var(--gold);
+      border-radius: 4px;
+      opacity: 0.4;
+    }
+
+    .history-card { padding: 1rem 1.1rem; }
+
+    .history-card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 0.75rem;
+    }
+
+    .history-date {
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-bottom: 0.2rem;
+    }
+
+    .history-total {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.1rem;
+      font-weight: 500;
+    }
+
+    .history-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin: 0.75rem 0;
+    }
+
+    .history-grid > div {
+      font-size: 0.78rem;
+    }
+
+    .history-grid span { color: var(--muted); display: block; }
+    .history-grid strong {
+      font-family: 'DM Mono', monospace;
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .history-notes {
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+      border-top: 1px solid var(--border);
+      padding-top: 0.6rem;
+      margin-top: 0.6rem;
+    }
+
+    /* ─── BUDGET ─────────────────────────────────────────────── */
+    .budget-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.2rem; }
+
+    .budget-stat { padding: 1rem; text-align: center; }
+    .budget-stat-label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.4rem; }
+    .budget-stat-val {
+      font-family: 'DM Mono', monospace;
+      font-size: 1.4rem;
+      font-weight: 500;
+    }
+
+    .progress-card { padding: 0.9rem 1rem; }
+    .progress-card-top { display: flex; justify-content: space-between; align-items: baseline; gap: 0.5rem; margin-bottom: 0.45rem; }
+    .progress-cat { font-size: 0.85rem; font-weight: 600; }
+    .progress-amounts { font-family: 'DM Mono', monospace; font-size: 0.8rem; color: var(--muted); }
+    .progress-bar-track {
+      height: 5px;
+      background: rgba(255,255,255,0.07);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    :root[data-theme="light"] .progress-bar-track { background: rgba(0,0,0,0.07); }
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--gold);
+      border-radius: 3px;
+      transition: width 0.3s ease;
+    }
+    .progress-bar-fill.over { background: var(--red); }
+    .progress-note { font-size: 0.75rem; color: var(--muted); margin-top: 0.3rem; }
+
+    .expense-card {
+      padding: 0.85rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .expense-card p { font-size: 0.8rem; color: var(--muted); margin-bottom: 0.15rem; }
+    .expense-card strong { font-family: 'DM Mono', monospace; font-size: 1rem; font-weight: 500; }
+    .expense-card span { font-size: 0.78rem; color: var(--muted2); }
+
+    /* ─── CALCULATORS ────────────────────────────────────────── */
+    .calc-result {
+      background: var(--gold-soft);
+      border: 1px solid rgba(201,164,75,0.2);
+      border-radius: var(--radius-md);
+      padding: 0.85rem 1rem;
+      margin-top: 0.75rem;
+    }
+
+    .calc-result span { font-size: 0.78rem; color: var(--muted); }
+    .calc-result strong {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 1.4rem;
+      font-weight: 500;
+      color: var(--gold);
+      margin-top: 0.2rem;
+    }
+
+    .calc-note { font-size: 0.78rem; color: var(--muted); margin-top: 0.35rem; }
+
+    .alloc-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.75rem; margin-top: 0.75rem; }
+
+    .alloc-item {
+      background: rgba(255,255,255,0.03);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.8rem;
+      text-align: center;
+    }
+
+    :root[data-theme="light"] .alloc-item { background: rgba(0,0,0,0.03); }
+    .alloc-item span { font-size: 0.73rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; }
+    .alloc-item strong {
+      display: block;
+      font-family: 'DM Mono', monospace;
+      font-size: 1.05rem;
+      font-weight: 500;
+      margin-top: 0.2rem;
+    }
+
+    .alloc-warning {
+      margin-top: 0.5rem;
+      font-size: 0.82rem;
+      color: var(--red);
+    }
+
+    /* ─── INVESTMENTS TAB ───────────────────────────────────── */
+    .inv-summary-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1.5rem; }
+    .inv-summary-card { padding: 1rem 1.2rem; border-radius: var(--radius-lg); }
+    .inv-summary-label { font-size: 0.72rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.1em; color: var(--muted); margin-bottom: 0.3rem; }
+    .inv-summary-val { font-family: 'DM Mono', monospace; font-size: 1.5rem; font-weight: 500; letter-spacing: -0.02em; }
+    .inv-summary-sub { font-size: 0.75rem; color: var(--muted); margin-top: 0.2rem; }
+
+    .holding-card { padding: 1rem 1.2rem; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 1rem; }
+    .holding-ticker { font-family: 'Syne', sans-serif; font-size: 1rem; font-weight: 800; min-width: 70px; }
+    .holding-name { font-size: 0.78rem; color: var(--muted); margin-top: 0.15rem; }
+    .holding-price-block { text-align: right; }
+    .holding-price { font-family: 'DM Mono', monospace; font-size: 0.95rem; font-weight: 500; }
+    .holding-price-sub { font-size: 0.73rem; color: var(--muted); }
+    .holding-value-block { text-align: right; min-width: 110px; }
+    .holding-total { font-family: 'DM Mono', monospace; font-size: 1.05rem; font-weight: 500; color: var(--green); }
+    .holding-shares { font-size: 0.73rem; color: var(--muted); margin-top: 0.15rem; }
+
+    .change-badge { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 999px; font-family: 'DM Mono', monospace; font-size: 0.75rem; font-weight: 500; margin-top: 0.25rem; }
+    .change-up   { background: var(--green-soft); color: var(--green); }
+    .change-down { background: var(--red-soft);   color: var(--red);   }
+    .change-flat { background: rgba(255,255,255,0.05); color: var(--muted); }
+
+    .ticker-spinning { animation: spin 1s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .inv-add-form { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 0.75rem; align-items: end; }
+    .inv-action-bar { display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap; margin-bottom: 1.2rem; }
+    .inv-last-refresh { font-size: 0.75rem; color: var(--muted); margin-left: auto; }
+
+    .sync-banner { display: flex; align-items: center; gap: 0.75rem; padding: 0.85rem 1.1rem; background: var(--green-soft); border: 1px solid rgba(45,217,165,0.2); border-radius: var(--radius-md); font-size: 0.83rem; margin-bottom: 1.2rem; }
+    .sync-banner strong { font-family: 'DM Mono', monospace; }
+    .sync-banner button { margin-left: auto; }
+
+    .inv-note { font-size: 0.78rem; color: var(--muted); padding: 0.75rem 1rem; border: 1px dashed var(--border-mid); border-radius: var(--radius-md); line-height: 1.6; }
+    .inv-note code { font-family: 'DM Mono', monospace; background: rgba(255,255,255,0.07); padding: 0.1rem 0.35rem; border-radius: 4px; font-size: 0.78rem; }
+    :root[data-theme="light"] .inv-note code { background: rgba(0,0,0,0.07); }
+
+    @media (max-width: 700px) {
+      .inv-add-form { grid-template-columns: 1fr 1fr; }
+      .inv-summary-strip { grid-template-columns: 1fr; }
+      .holding-card { grid-template-columns: 1fr auto; }
+    }
+
+    /* ─── EMPTY STATE ────────────────────────────────────────── */
+    .empty-state {
+      padding: 1.2rem;
+      text-align: center;
+      font-size: 0.83rem;
+      color: var(--muted);
+      border: 1px dashed var(--border-mid);
+      border-radius: var(--radius-md);
+    }
+
+    /* ─── DIVIDERS & MISC ────────────────────────────────────── */
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 1.2rem 0;
+    }
+
+    /* ─── MEDIA ──────────────────────────────────────────────── */
+    @media (max-width: 960px) {
+      .hero-inner { grid-template-columns: 1fr; }
+      .stat-strip { grid-template-columns: 1fr 1fr; }
+      .grid-2     { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 700px) {
+      .stat-strip, .form-grid, .history-grid, .budget-summary, .alloc-grid { grid-template-columns: 1fr; }
+      .form-grid-3 { grid-template-columns: 1fr; }
+      .shell { padding: 1rem 0 3rem; }
+      .hero, .panel { padding: 1.2rem; }
+      .panel-header { flex-direction: column; }
+      .panel-note { text-align: left; }
+    }
+  </style>
+</head>
+
+<body class="locked">
+
+<!-- LOCK SCREEN -->
+<div id="lock-screen">
+  <div class="lock-brand">Alpi Finance</div>
+  <p class="lock-sub">Personal tracker</p>
+  <div class="lock-box">
+    <input type="password" id="lock-input" placeholder="••••••" autofocus>
+    <div id="lock-error"></div>
+    <button id="lock-submit">Unlock</button>
+  </div>
+</div>
+
+<main class="shell">
+
+  <!-- TOPBAR -->
+  <div class="surface topbar">
+    <div class="brand">Alpi <span>Finance</span></div>
+    <div class="topbar-actions">
+      <button class="secondary sm" id="theme-toggle">☀ Day mode</button>
+      <button class="ghost sm" id="clear-data">Clear data</button>
+    </div>
+  </div>
+
+  <!-- HERO -->
+  <section class="surface hero">
+    <div class="hero-inner">
+      <div class="hero-left">
+        <p class="hero-greeting">Merhaba, here's your financial snapshot.</p>
+        <h1>Net Worth</h1>
+        <div class="net-worth-block">
+          <div class="net-worth-label">Total (assets – debts)</div>
+          <div class="net-worth-amount mono" id="net-worth-total">₺0,00</div>
+          <div class="net-worth-delta" id="net-worth-change">No previous week yet.</div>
+        </div>
+      </div>
+
+      <div class="hero-right">
+        <div class="chart-container">
+          <div class="chart-header">
+            <div>
+              <div class="chart-title">NET WORTH TREND</div>
+            </div>
+            <div class="chart-caption" id="chart-caption">Add snapshots to see movement.</div>
+          </div>
+
+          <svg id="trend-chart" class="trend-chart" viewBox="0 0 640 200" preserveAspectRatio="none" aria-label="Weekly net worth chart">
+            <defs>
+              <linearGradient id="trend-gradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"   stop-color="#C9A44B" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#C9A44B" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path id="trend-area" class="trend-area" d=""></path>
+            <path id="trend-line" class="trend-line" d=""></path>
+            <g id="trend-points"></g>
+          </svg>
+          <div id="chart-labels" class="chart-labels"></div>
+        </div>
+
+        <div class="allocation-row">
+          <svg class="allocation-chart" viewBox="0 0 220 220" aria-label="Asset allocation">
+            <circle class="allocation-track" cx="110" cy="110" r="72"></circle>
+            <circle id="pie-accounts"    class="allocation-segment accounts-segment"    cx="110" cy="110" r="72"></circle>
+            <circle id="pie-investments" class="allocation-segment investments-segment" cx="110" cy="110" r="72"></circle>
+            <circle id="pie-debts"       class="allocation-segment debts-segment"       cx="110" cy="110" r="72"></circle>
+          </svg>
+          <div id="pie-legend" class="pie-legend"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- STAT STRIP -->
+    <div class="stat-strip">
+      <div class="card stat-card stat-accounts">
+        <div class="stat-label">💳 Accounts</div>
+        <div class="stat-value" id="accounts-total">₺0,00</div>
+      </div>
+      <div class="card stat-card stat-gold">
+        <div class="stat-label">🥇 Gold Holdings</div>
+        <div class="stat-value" id="gold-total">₺0,00</div>
+      </div>
+      <div class="card stat-card stat-investments">
+        <div class="stat-label">📈 Stocks &amp; Funds</div>
+        <div class="stat-value" id="investments-total">₺0,00</div>
+      </div>
+      <div class="card stat-card stat-debts">
+        <div class="stat-label">💳 Debts</div>
+        <div class="stat-value" id="debt-total">₺0,00</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TABS -->
+  <div class="tab-nav">
+    <button class="tab-btn active" data-tab-target="dashboard">Dashboard</button>
+    <button class="tab-btn" data-tab-target="budget">Budget</button>
+    <button class="tab-btn" data-tab-target="investments">📈 Investments</button>
+  </div>
+
+  <!-- DASHBOARD TAB -->
+  <div class="tab-panel active" data-tab-panel="dashboard">
+
+    <!-- SNAPSHOT FORM -->
+    <section class="surface panel">
+      <div class="panel-header">
+        <div>
+          <div class="kicker">Weekly Input</div>
+          <h2>Add a snapshot</h2>
+        </div>
+        <p class="panel-note">Blank fields keep the last saved value. All data stored locally in your browser.</p>
+      </div>
+
+      <form id="snapshot-form">
+        <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr; margin-bottom:0.85rem;">
+          <label>Week ending
+            <input type="date" id="snapshot-date" required>
+          </label>
+          <label style="grid-column:span 2;">Notes
+            <input type="text" id="snapshot-notes" placeholder="Optional weekly notes">
+          </label>
+        </div>
+
+        <div class="divider" style="margin:0.75rem 0 1rem;"></div>
+
+        <!-- ACCOUNTS -->
+        <div class="section-header">
+          <span class="section-badge badge-blue">Accounts</span>
+        </div>
+        <div class="form-grid" style="margin-bottom:1rem;">
+          <label>Main account<input type="number" id="main-account"    step="0.01" placeholder="2500"></label>
+          <label>Savings account<input type="number" id="savings-account" step="0.01" placeholder="10000"></label>
+          <label>Cash<input type="number" id="cash-account"    step="0.01" placeholder="300"></label>
+        </div>
+
+        <!-- GOLD -->
+        <div class="section-header">
+          <span class="section-badge badge-gold">Gold Holdings</span>
+        </div>
+        <div class="form-grid" style="margin-bottom:1rem; grid-template-columns:1fr;">
+          <label>Gold holdings value (₺)<input type="number" id="gold-holdings" step="0.01" placeholder="22000"></label>
+        </div>
+
+        <!-- STOCKS -->
+        <div class="section-header">
+          <span class="section-badge badge-green">Stocks &amp; Investments</span>
+        </div>
+        <div class="form-grid" style="margin-bottom:1rem;">
+          <label>Stocks / funds<input type="number" id="stocks-investment"  step="0.01" placeholder="4200"></label>
+          <label>Crypto<input type="number" id="crypto-investment"  step="0.01" placeholder="850"></label>
+          <label>Other investments<input type="number" id="other-investment"  step="0.01" placeholder="500"></label>
+        </div>
+
+        <!-- DEBTS -->
+        <div class="section-header">
+          <span class="section-badge badge-red">Debts</span>
+        </div>
+        <div class="form-grid">
+          <label>Wings debt<input type="number" id="wings-debt"   step="0.01" placeholder="1500"></label>
+          <label>Axess debt<input type="number" id="axess-debt"   step="0.01" placeholder="1200"></label>
+          <label>EnPara debt<input type="number" id="enpara-debt"  step="0.01" placeholder="800"></label>
+          <label>Other debt<input type="number" id="other-debt"   step="0.01" placeholder="500"></label>
+        </div>
+
+        <div class="form-actions">
+          <button type="submit" class="primary">Save snapshot</button>
+          <button type="button" class="secondary" id="reset-demo">Load sample data</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- BREAKDOWN + HISTORY -->
+    <div class="grid-2">
+
+      <!-- CURRENT BREAKDOWN -->
+      <section class="surface panel">
+        <div class="panel-header">
+          <div>
+            <div class="kicker">Latest balances</div>
+            <h2>Current breakdown</h2>
+          </div>
+        </div>
+        <div id="current-breakdown" class="breakdown-list"></div>
+      </section>
+
+      <!-- HISTORY -->
+      <section class="surface panel">
+        <div class="panel-header">
+          <div>
+            <div class="kicker">History</div>
+            <h2>Weekly snapshots</h2>
+          </div>
+          <button class="secondary sm" id="export-csv-btn">⬇ Export CSV</button>
+        </div>
+        <div id="snapshot-history" class="history-scroller"></div>
+      </section>
+
+    </div>
+  </div>
+
+  <!-- BUDGET TAB -->
+  <div class="tab-panel" data-tab-panel="budget">
+
+    <!-- BUDGET OVERVIEW -->
+    <section class="surface panel">
+      <div class="panel-header">
+        <div>
+          <div class="kicker">Budget Plan</div>
+          <h2>Monthly expense tracker</h2>
+        </div>
+        <p class="panel-note">Set targets, log expenses, track what's left.</p>
+      </div>
+
+      <div class="budget-summary">
+        <div class="card budget-stat">
+          <div class="budget-stat-label">Planned</div>
+          <div class="budget-stat-val mono" id="budget-planned-total">₺0,00</div>
+        </div>
+        <div class="card budget-stat">
+          <div class="budget-stat-label">Spent</div>
+          <div class="budget-stat-val mono" id="budget-spent-total">₺0,00</div>
+        </div>
+        <div class="card budget-stat">
+          <div class="budget-stat-label">Remaining</div>
+          <div class="budget-stat-val mono" id="budget-remaining-total">₺0,00</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- TARGETS -->
+        <div>
+          <div class="kicker" style="margin-bottom:0.75rem;">Budget Targets</div>
+          <div id="budget-targets" class="form-grid" style="margin-bottom:1rem;"></div>
+          <button class="secondary" id="save-budget-targets">Save targets</button>
+        </div>
+
+        <!-- ADD EXPENSE -->
+        <div>
+          <div class="kicker" style="margin-bottom:0.75rem;">Add Expense</div>
+          <form id="expense-form">
+            <div class="form-grid form-grid-3" style="margin-bottom:0.75rem;">
+              <label>Date<input type="date" id="expense-date"></label>
+              <label>Category<select id="expense-category"></select></label>
+              <label>Amount (₺)<input type="number" id="expense-amount" step="0.01" placeholder="450"></label>
+            </div>
+            <label>Note<input type="text" id="expense-note" placeholder="Groceries, coffee..."></label>
+            <div class="form-actions">
+              <button type="submit" class="primary">Add expense</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </section>
+
+    <!-- PROGRESS + EXPENSE LOG -->
+    <div class="grid-2">
+      <section class="surface panel">
+        <div class="panel-header">
+          <div>
+            <div class="kicker">By Category</div>
+            <h2>Budget progress</h2>
+          </div>
+        </div>
+        <div id="budget-category-progress" class="breakdown-list"></div>
+      </section>
+
+      <section class="surface panel">
+        <div class="panel-header">
+          <div>
+            <div class="kicker">Expense log</div>
+            <h2>Recent expenses</h2>
+          </div>
+        </div>
+        <div id="expense-history" class="breakdown-list"></div>
+      </section>
+    </div>
+
+    <!-- CALCULATORS -->
+    <section class="surface panel">
+      <div class="panel-header">
+        <div>
+          <div class="kicker">Calculators</div>
+          <h2>Gold &amp; salary planning</h2>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- GOLD CALC -->
+        <div>
+          <div class="kicker">Gold calculator</div>
+          <h3 style="margin-bottom:1rem;">Current gold value</h3>
+          <div class="form-grid" style="margin-bottom:0.75rem;">
+            <label>Amount (grams)<input type="number" id="gold-grams" step="0.01" placeholder="12.5"></label>
+            <label>Price per gram (₺)<input type="number" id="gold-gram-price" step="0.01" placeholder="4100"></label>
+          </div>
+          <div class="calc-result">
+            <span>Calculated value</span>
+            <strong id="gold-calculated-total">₺0,00</strong>
+            <div class="calc-note" id="gold-calculator-note">Enter grams and price per gram.</div>
+          </div>
+          <div class="form-actions">
+            <button class="secondary" id="apply-gold-value">Use in gold holdings field</button>
+          </div>
+        </div>
+
+        <!-- ALLOCATION CALC -->
+        <div>
+          <div class="kicker">Salary planner</div>
+          <h3 style="margin-bottom:1rem;">Weekly diversification</h3>
+          <div class="form-grid" style="margin-bottom:0.75rem;">
+            <label>Weekly salary (₺)<input type="number" id="weekly-salary" step="0.01" placeholder="25000"></label>
+            <label>Gold target %<input type="number" id="gold-target-percent" step="0.01" value="20"></label>
+            <label>Stocks target %<input type="number" id="stocks-target-percent" step="0.01" value="50"></label>
+            <label>Emergency fund %<input type="number" id="emergency-target-percent" readonly></label>
+          </div>
+          <p id="allocation-warning" class="alloc-warning" hidden>⚠ Gold + stocks cannot exceed 100%.</p>
+          <div class="alloc-grid">
+            <div class="alloc-item">
+              <span>Gold</span>
+              <strong id="gold-allocation-total">₺0,00</strong>
+            </div>
+            <div class="alloc-item">
+              <span>Stocks</span>
+              <strong id="stocks-allocation-total">₺0,00</strong>
+            </div>
+            <div class="alloc-item">
+              <span>Emergency</span>
+              <strong id="emergency-allocation-total">₺0,00</strong>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div><!-- /budget tab -->
+
+  <!-- INVESTMENTS TAB -->
+  <div class="tab-panel" data-tab-panel="investments">
+
+    <section class="surface panel">
+      <div class="panel-header">
+        <div>
+          <div class="kicker">Portfolio</div>
+          <h2>Stock &amp; Fund tracker</h2>
+        </div>
+        <p class="panel-note">Enter your tickers, shares, and current price manually. Look up the price on Google Finance or your broker app.</p>
+      </div>
+
+      <!-- SUMMARY STRIP -->
+      <div class="inv-summary-strip">
+        <div class="card inv-summary-card">
+          <div class="inv-summary-label">Total portfolio (₺)</div>
+          <div class="inv-summary-val" id="inv-total-try">₺0,00</div>
+          <div class="inv-summary-sub" id="inv-positions-count">0 positions</div>
+        </div>
+        <div class="card inv-summary-card">
+          <div class="inv-summary-label">Total gain / loss</div>
+          <div class="inv-summary-val" id="inv-day-change">—</div>
+          <div class="inv-summary-sub" id="inv-day-change-pct">Enter cost basis to calculate</div>
+        </div>
+        <div class="card inv-summary-card">
+          <div class="inv-summary-label">Last updated</div>
+          <div class="inv-summary-val" style="font-size:1rem;" id="inv-last-refresh">—</div>
+          <div class="inv-summary-sub">Manual entry</div>
+        </div>
+      </div>
+
+      <!-- SYNC BANNER -->
+      <div class="sync-banner" id="inv-sync-banner" hidden>
+        Portfolio total is <strong id="inv-sync-value">₺0,00</strong> — push this to your dashboard's Stocks &amp; Funds field?
+        <button class="primary sm" id="inv-sync-btn">Sync to dashboard</button>
+      </div>
+
+      <!-- CHARTS ROW -->
+      <div class="grid-2" style="margin-bottom:1.2rem;" id="inv-charts-row">
+        <!-- Portfolio history line chart -->
+        <div class="chart-container">
+          <div class="chart-header">
+            <div class="chart-title">PORTFOLIO VALUE OVER TIME</div>
+            <div class="chart-caption" id="inv-chart-caption">Update prices to build history.</div>
+          </div>
+          <svg id="inv-trend-chart" viewBox="0 0 640 180" style="width:100%;display:block;">
+            <defs>
+              <linearGradient id="inv-gradient" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%"   stop-color="#2DD9A5" stop-opacity="0.25"/>
+                <stop offset="100%" stop-color="#2DD9A5" stop-opacity="0"/>
+              </linearGradient>
+            </defs>
+            <path id="inv-area" fill="url(#inv-gradient)" d=""></path>
+            <path id="inv-line" fill="none" stroke="#2DD9A5" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" d=""></path>
+            <g id="inv-points"></g>
+          </svg>
+          <div id="inv-chart-labels" class="chart-labels"></div>
+        </div>
+
+        <!-- Per-holding gain/loss bars -->
+        <div class="chart-container">
+          <div class="chart-header">
+            <div class="chart-title">GAIN / LOSS PER HOLDING</div>
+            <div class="chart-caption">vs. your cost basis</div>
+          </div>
+          <div id="inv-gainloss-bars" style="display:grid;gap:0.6rem;padding:0.4rem 0;"></div>
+        </div>
+      </div>
+
+      <!-- ADD FORM -->
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr 1fr auto;gap:0.75rem;align-items:end;margin-bottom:1.2rem;">
+        <label>Ticker / name
+          <input type="text" id="inv-ticker-input" placeholder="THYAO or PHE">
+        </label>
+        <label>Shares / units
+          <input type="number" id="inv-shares-input" step="0.0001" placeholder="50">
+        </label>
+        <label>Current price (₺)
+          <input type="number" id="inv-price-input" step="0.01" placeholder="95.40">
+        </label>
+        <label>Avg buy price (₺)
+          <input type="number" id="inv-cost-input" step="0.01" placeholder="80.00">
+        </label>
+        <div style="padding-bottom:0.1rem;">
+          <button class="primary" id="inv-add-btn">Add</button>
+        </div>
+      </div>
+
+      <!-- HOLDINGS LIST -->
+      <div id="inv-holdings-list" class="breakdown-list"></div>
+
+      <div class="divider"></div>
+      <div class="inv-note">
+        <strong>How to look up prices:</strong>
+        Google "<code>THYAO hisse fiyatı</code>" or "<code>AAPL stock price</code>" and type the number above.
+        For PHE / FPE funds, check your Garanti or EnPara app. The <strong>avg buy price</strong> is what you originally paid — used to calculate your total gain/loss.
+      </div>
+    </section>
+
+  </div><!-- /investments tab -->
+
+</main>
+
+<!-- HISTORY CARD TEMPLATE -->
+<template id="history-card-template">
+  <article class="card history-card">
+    <div class="history-card-top">
+      <div>
+        <div class="history-date"></div>
+        <div class="history-total"></div>
+      </div>
+      <button class="danger sm history-delete">Delete</button>
+    </div>
+    <div class="history-grid"></div>
+    <div class="history-notes"></div>
+  </article>
+</template>
+
+<script>
+/* ─── LOCK SCREEN ───────────────────────────────────────────── */
+(function() {
+  const PASS = "31415";
+  const lockScreen = document.getElementById("lock-screen");
+  const lockInput  = document.getElementById("lock-input");
+  const lockSubmit = document.getElementById("lock-submit");
+  const lockError  = document.getElementById("lock-error");
+
+  function unlock() {
+    if (lockInput.value === PASS) {
+      lockScreen.style.display = "none";
+      document.body.classList.remove("locked");
+    } else {
+      lockError.textContent = "Wrong password. Try again.";
+      lockInput.value = "";
+      lockInput.focus();
+      lockInput.style.borderColor = "#F4605E";
+      setTimeout(() => { lockInput.style.borderColor = ""; }, 1200);
+    }
+  }
+
+  lockSubmit.addEventListener("click", unlock);
+  lockInput.addEventListener("keydown", e => { if (e.key === "Enter") unlock(); });
+})();
+
+/* ─── CONSTANTS ─────────────────────────────────────────────── */
+const STORAGE_KEY            = "sitte-finance-snapshots";
+const CALCULATOR_STORAGE_KEY = "sitte-finance-calculators";
+const THEME_STORAGE_KEY      = "sitte-finance-theme";
+const BUDGET_STORAGE_KEY     = "sitte-finance-budget";
+
+const currency = new Intl.NumberFormat("tr-TR", {
+  style: "currency", currency: "TRY", maximumFractionDigits: 2,
+});
+
+/* ─── FIELDS ────────────────────────────────────────────────── */
+const fields = [
+  { id: "main-account",       label: "Main account",       group: "accounts"     },
+  { id: "savings-account",    label: "Savings account",    group: "accounts"     },
+  { id: "cash-account",       label: "Cash",               group: "accounts"     },
+  { id: "gold-holdings",      label: "Gold holdings",      group: "investments"  },
+  { id: "stocks-investment",  label: "Stocks / funds",     group: "investments"  },
+  { id: "crypto-investment",  label: "Crypto",             group: "investments"  },
+  { id: "other-investment",   label: "Other investments",  group: "investments"  },
+  { id: "wings-debt",         label: "Wings debt",         group: "debts"        },
+  { id: "axess-debt",         label: "Axess debt",         group: "debts"        },
+  { id: "enpara-debt",        label: "EnPara debt",        group: "debts"        },
+  { id: "other-debt",         label: "Other debt",         group: "debts"        },
+];
+
+const budgetCategories = [
+  { id: "housing",       label: "Housing"       },
+  { id: "groceries",     label: "Groceries"     },
+  { id: "transport",     label: "Transport"     },
+  { id: "utilities",     label: "Utilities"     },
+  { id: "dining",        label: "Dining"        },
+  { id: "shopping",      label: "Shopping"      },
+  { id: "health",        label: "Health"        },
+  { id: "entertainment", label: "Entertainment" },
+  { id: "other",         label: "Other"         },
+];
+
+/* ─── DOM REFS ──────────────────────────────────────────────── */
+const form                   = document.getElementById("snapshot-form");
+const dateInput              = document.getElementById("snapshot-date");
+const accountsTotalEl        = document.getElementById("accounts-total");
+const investmentsTotalEl     = document.getElementById("investments-total");
+const debtTotalEl            = document.getElementById("debt-total");
+const goldTotalEl            = document.getElementById("gold-total");
+const netWorthTotalEl        = document.getElementById("net-worth-total");
+const netWorthChangeEl       = document.getElementById("net-worth-change");
+const currentBreakdownEl     = document.getElementById("current-breakdown");
+const historyEl              = document.getElementById("snapshot-history");
+const historyTemplate        = document.getElementById("history-card-template");
+const loadSampleButton       = document.getElementById("reset-demo");
+const clearDataButton        = document.getElementById("clear-data");
+const themeToggleButton      = document.getElementById("theme-toggle");
+const trendLineEl            = document.getElementById("trend-line");
+const trendAreaEl            = document.getElementById("trend-area");
+const trendPointsEl          = document.getElementById("trend-points");
+const chartLabelsEl          = document.getElementById("chart-labels");
+const chartCaptionEl         = document.getElementById("chart-caption");
+const pieAccountsEl          = document.getElementById("pie-accounts");
+const pieInvestmentsEl       = document.getElementById("pie-investments");
+const pieDebtsEl             = document.getElementById("pie-debts");
+const pieLegendEl            = document.getElementById("pie-legend");
+const goldGramsInput         = document.getElementById("gold-grams");
+const goldGramPriceInput     = document.getElementById("gold-gram-price");
+const goldCalculatedTotalEl  = document.getElementById("gold-calculated-total");
+const goldCalculatorNoteEl   = document.getElementById("gold-calculator-note");
+const applyGoldValueButton   = document.getElementById("apply-gold-value");
+const weeklySalaryInput      = document.getElementById("weekly-salary");
+const goldTargetPercentInput = document.getElementById("gold-target-percent");
+const stocksTargetPercentInput   = document.getElementById("stocks-target-percent");
+const emergencyTargetPercentInput= document.getElementById("emergency-target-percent");
+const allocationWarningEl    = document.getElementById("allocation-warning");
+const goldAllocationTotalEl  = document.getElementById("gold-allocation-total");
+const stocksAllocationTotalEl= document.getElementById("stocks-allocation-total");
+const emergencyAllocationTotalEl = document.getElementById("emergency-allocation-total");
+const budgetTargetsEl        = document.getElementById("budget-targets");
+const saveBudgetTargetsButton= document.getElementById("save-budget-targets");
+const budgetPlannedTotalEl   = document.getElementById("budget-planned-total");
+const budgetSpentTotalEl     = document.getElementById("budget-spent-total");
+const budgetRemainingTotalEl = document.getElementById("budget-remaining-total");
+const budgetCategoryProgressEl = document.getElementById("budget-category-progress");
+const expenseHistoryEl       = document.getElementById("expense-history");
+const expenseForm            = document.getElementById("expense-form");
+const expenseDateInput       = document.getElementById("expense-date");
+const expenseCategoryInput   = document.getElementById("expense-category");
+const expenseAmountInput     = document.getElementById("expense-amount");
+const expenseNoteInput       = document.getElementById("expense-note");
+const tabButtons             = [...document.querySelectorAll(".tab-btn")];
+const tabPanels              = [...document.querySelectorAll(".tab-panel")];
+
+/* ─── STORAGE ───────────────────────────────────────────────── */
+function parseStoredJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; }
+  catch { return fallback; }
+}
+
+function getSnapshots()     { return parseStoredJson(STORAGE_KEY, []).map(normalizeSnapshot); }
+function saveSnapshots(s)   { localStorage.setItem(STORAGE_KEY, JSON.stringify(s)); }
+function getCalculatorState(){ return parseStoredJson(CALCULATOR_STORAGE_KEY, {}); }
+function saveCalculatorState(s){ localStorage.setItem(CALCULATOR_STORAGE_KEY, JSON.stringify(s)); }
+function getBudgetState()   { return parseStoredJson(BUDGET_STORAGE_KEY, { targets: {}, expenses: [] }); }
+function saveBudgetState(s) { localStorage.setItem(BUDGET_STORAGE_KEY, JSON.stringify(s)); }
+
+/* ─── HELPERS ───────────────────────────────────────────────── */
+function parseAmount(v){ const p = parseFloat(v); return isFinite(p) ? p : 0; }
+function hasValue(v){ return v !== null && v !== undefined && String(v).trim() !== ""; }
+function formatCurrency(v){ return currency.format(v || 0); }
+function formatNumber(v){ return new Intl.NumberFormat("tr-TR", { maximumFractionDigits: 2 }).format(v || 0); }
+function formatDate(d){ return new Intl.DateTimeFormat("tr-TR", { year:"numeric", month:"short", day:"numeric" }).format(new Date(d)); }
+function getTodayString(){ return new Date().toISOString().slice(0, 10); }
+function createEmptySnapshot(){ return fields.reduce((s, f) => { s[f.id] = 0; return s; }, {}); }
+
+function getFieldGroups(s) {
+  return fields.reduce((a, f) => { a[f.group] += parseAmount(s[f.id]); return a; }, { accounts: 0, investments: 0, debts: 0 });
+}
+
+function getNetWorth(s) {
+  const g = getFieldGroups(s);
+  return g.accounts + g.investments - g.debts;
+}
+
+function sortSnapshots(s) { return [...s].sort((a, b) => new Date(b.date) - new Date(a.date)); }
+function getLatestSnapshot() { return sortSnapshots(getSnapshots())[0] || null; }
+function setInputValue(el, v){ el.value = v ?? ""; }
+
+function normalizeSnapshot(s) {
+  const n = { ...createEmptySnapshot(), id: s.id || crypto.randomUUID(), date: s.date || getTodayString(), notes: s.notes || "" };
+  fields.forEach(f => { n[f.id] = parseAmount(s[f.id]); });
+  if (!n["other-debt"] && hasValue(s["credit-card-debt"])) n["other-debt"] = parseAmount(s["credit-card-debt"]);
+  return n;
+}
+
+function renderEmptyState(el, msg) {
+  el.innerHTML = `<p class="empty-state">${msg}</p>`;
+}
+
+/* ─── THEME ─────────────────────────────────────────────────── */
+function applyTheme(t) {
+  document.documentElement.dataset.theme = t;
+  themeToggleButton.textContent = t === "dark" ? "☀ Day mode" : "🌙 Night mode";
+}
+
+function initTheme() {
+  const saved = localStorage.getItem(THEME_STORAGE_KEY);
+  const preferred = saved || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  applyTheme(preferred);
+}
+
+/* ─── CHART ─────────────────────────────────────────────────── */
+function buildTrendPath(pts) {
+  return pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(2)} ${p.y.toFixed(2)}`).join(" ");
+}
+
+function renderTrendChart(snapshots) {
+  if (!snapshots.length) {
+    trendLineEl.setAttribute("d", "");
+    trendAreaEl.setAttribute("d", "");
+    trendPointsEl.innerHTML = "";
+    chartLabelsEl.innerHTML = "";
+    chartCaptionEl.textContent = "Add snapshots to see your weekly movement.";
+    return;
+  }
+
+  const chrono = [...snapshots].reverse();
+  const values = chrono.map(s => getNetWorth(s));
+  const minV = Math.min(...values), maxV = Math.max(...values);
+  const range = maxV - minV || 1;
+  const W = 640, H = 200, PAD = { t: 20, r: 16, b: 36, l: 16 };
+  const uw = W - PAD.l - PAD.r, uh = H - PAD.t - PAD.b;
+
+  const pts = chrono.map((s, i) => ({
+    x: PAD.l + (chrono.length === 1 ? uw / 2 : (uw * i) / (chrono.length - 1)),
+    y: PAD.t + ((maxV - getNetWorth(s)) / range) * uh,
+    s,
+  }));
+
+  const linePath = buildTrendPath(pts);
+  const areaPath = `${linePath} L ${pts[pts.length-1].x.toFixed(2)} ${(H-PAD.b).toFixed(2)} L ${pts[0].x.toFixed(2)} ${(H-PAD.b).toFixed(2)} Z`;
+
+  trendLineEl.setAttribute("d", linePath);
+  trendAreaEl.setAttribute("d", areaPath);
+  trendPointsEl.innerHTML = pts.map(p => `<circle cx="${p.x}" cy="${p.y}" r="4.5"></circle>`).join("");
+  chartLabelsEl.innerHTML = chrono.map(s => `
+    <div><span>${formatDate(s.date)}</span><strong>${formatCurrency(getNetWorth(s))}</strong></div>
+  `).join("");
+  chartCaptionEl.textContent = `${chrono.length} weekly snapshot${chrono.length !== 1 ? "s" : ""} tracked`;
+}
+
+/* ─── PIE ───────────────────────────────────────────────────── */
+function setPieSegment(el, offset, length, circ) {
+  el.style.strokeDasharray = `${length} ${circ - length}`;
+  el.style.strokeDashoffset = `${offset}`;
+}
+
+function renderAllocationPie(snapshot) {
+  const g = snapshot ? getFieldGroups(snapshot) : { accounts: 0, investments: 0, debts: 0 };
+  const items = [
+    { label: "Accounts",    value: g.accounts,    cls: "accounts-dot",    el: pieAccountsEl    },
+    { label: "Investments", value: g.investments,  cls: "investments-dot", el: pieInvestmentsEl },
+    { label: "Debts",       value: g.debts,        cls: "debts-dot",       el: pieDebtsEl       },
+  ];
+  const total = items.reduce((s, i) => s + i.value, 0) || 1;
+  const r = 72, circ = 2 * Math.PI * r;
+  let offset = 0;
+  items.forEach(item => {
+    const len = (item.value / total) * circ;
+    setPieSegment(item.el, -offset, len, circ);
+    offset += len;
+  });
+  pieLegendEl.innerHTML = items.map(item => `
+    <div class="legend-item">
+      <span class="legend-dot ${item.cls}"></span>
+      <div>
+        <strong>${item.label}</strong>
+        <span>${formatCurrency(item.value)}</span>
+      </div>
+    </div>
+  `).join("");
+}
+
+/* ─── SUMMARY ───────────────────────────────────────────────── */
+function renderSummary(latest, prev) {
+  const s = latest || createEmptySnapshot();
+  const g = getFieldGroups(s);
+  const nw = getNetWorth(s);
+  const goldValue = parseAmount(s["gold-holdings"]);
+
+  // Investments EXCLUDING gold for the "stocks" stat card
+  const stocksValue = g.investments - goldValue;
+
+  accountsTotalEl.textContent     = formatCurrency(g.accounts);
+  investmentsTotalEl.textContent  = formatCurrency(stocksValue > 0 ? stocksValue : 0);
+  debtTotalEl.textContent         = formatCurrency(g.debts);
+  goldTotalEl.textContent         = formatCurrency(goldValue);
+  netWorthTotalEl.textContent     = formatCurrency(nw);
+
+  if (latest && prev) {
+    const delta = nw - getNetWorth(prev);
+    netWorthChangeEl.className = `net-worth-delta ${delta >= 0 ? "delta-up" : "delta-down"}`;
+    netWorthChangeEl.textContent = `${delta >= 0 ? "▲" : "▼"} ${formatCurrency(Math.abs(delta))} from last week`;
+  } else {
+    netWorthChangeEl.className = "net-worth-delta";
+    netWorthChangeEl.textContent = "No previous week yet.";
+  }
+
+  // BREAKDOWN
+  currentBreakdownEl.innerHTML = "";
+
+  const sections = [
+    { label: "Accounts",           badge: "badge-blue",  color: "var(--blue)",  items: fields.filter(f => f.group === "accounts") },
+    { label: "Gold Holdings",      badge: "badge-gold",  color: "var(--gold)",  items: fields.filter(f => f.id === "gold-holdings") },
+    { label: "Stocks & Investments",badge: "badge-green", color: "var(--green)", items: fields.filter(f => f.group === "investments" && f.id !== "gold-holdings") },
+    { label: "Debts",              badge: "badge-red",   color: "var(--red)",   items: fields.filter(f => f.group === "debts") },
+  ];
+
+  sections.forEach(sec => {
+    const header = document.createElement("div");
+    header.className = "section-header";
+    header.style.marginTop = "0.75rem";
+    header.innerHTML = `<span class="section-badge ${sec.badge}">${sec.label}</span>`;
+    currentBreakdownEl.appendChild(header);
+
+    sec.items.forEach(field => {
+      const val = parseAmount(s[field.id]);
+      const row = document.createElement("article");
+      row.className = "card breakdown-row";
+      row.innerHTML = `
+        <div>
+          <div class="breakdown-field-name">${field.label}</div>
+          <div class="breakdown-field-value" style="color:${sec.color}">${formatCurrency(val)}</div>
+          <label class="breakdown-set-label" style="margin-top:0.4rem;">
+            Set value
+            <input type="number" step="0.01" data-role="set-input" data-field="${field.id}" value="${val.toFixed(2)}" style="margin-top:0.25rem;">
+          </label>
+        </div>
+        <div class="breakdown-controls">
+          <label class="breakdown-set-label">
+            Amount to add / draw
+            <input type="number" step="0.01" data-role="delta-input" data-field="${field.id}" placeholder="0.00" style="margin-top:0.25rem;">
+          </label>
+          <div class="breakdown-btn-row">
+            <button class="secondary sm" data-action="set"  data-field="${field.id}">Set</button>
+            <button class="secondary sm" data-action="add"  data-field="${field.id}">Add</button>
+            <button class="ghost sm"     data-action="draw" data-field="${field.id}">Draw</button>
+          </div>
+        </div>
+      `;
+      currentBreakdownEl.appendChild(row);
+    });
+  });
+
+  renderAllocationPie(latest);
+}
+
+/* ─── HISTORY ───────────────────────────────────────────────── */
+function renderHistory(snapshots) {
+  if (!snapshots.length) { renderEmptyState(historyEl, "Your weekly history will appear here."); return; }
+  historyEl.innerHTML = "";
+  snapshots.forEach(s => {
+    const card = historyTemplate.content.firstElementChild.cloneNode(true);
+    card.querySelector(".history-date").textContent  = formatDate(s.date);
+    card.querySelector(".history-total").textContent = formatCurrency(getNetWorth(s));
+    card.querySelector(".history-notes").textContent = s.notes || "No notes added.";
+    card.querySelector(".history-delete").dataset.id = s.id;
+    const grid = card.querySelector(".history-grid");
+    fields.forEach(f => {
+      const item = document.createElement("div");
+      item.innerHTML = `<span>${f.label}</span><strong>${formatCurrency(parseAmount(s[f.id]))}</strong>`;
+      grid.appendChild(item);
+    });
+    historyEl.appendChild(card);
+  });
+}
+
+/* ─── SNAPSHOT FORM ─────────────────────────────────────────── */
+function fillSnapshotForm(base) {
+  const src = base || createEmptySnapshot();
+  fields.forEach(f => { document.getElementById(f.id).value = parseAmount(src[f.id]).toFixed(2); });
+}
+
+function resetForm(base = getLatestSnapshot()) {
+  form.reset();
+  fillSnapshotForm(base);
+  dateInput.value = getTodayString();
+  document.getElementById("snapshot-notes").value = "";
+}
+
+function buildSnapshotFromForm() {
+  const prev = getLatestSnapshot() || createEmptySnapshot();
+  const s = { id: crypto.randomUUID(), date: dateInput.value, notes: document.getElementById("snapshot-notes").value.trim() };
+  fields.forEach(f => {
+    const raw = document.getElementById(f.id).value;
+    s[f.id] = hasValue(raw) ? parseAmount(raw) : parseAmount(prev[f.id]);
+  });
+  return normalizeSnapshot(s);
+}
+
+function upsertSnapshot(s) {
+  const snaps = getSnapshots().filter(x => x.date !== s.date);
+  saveSnapshots([...snaps, normalizeSnapshot(s)]);
+}
+
+function updateFieldBalance(fieldId, action, rawAmount) {
+  const prev = getLatestSnapshot() || createEmptySnapshot();
+  const next = normalizeSnapshot({ ...prev, id: crypto.randomUUID(), date: getTodayString(), notes: prev.notes || "" });
+  const cur = parseAmount(next[fieldId]);
+  const amt = parseAmount(rawAmount);
+  if (action === "set")  next[fieldId] = Math.max(0, amt);
+  if (action === "add")  next[fieldId] = cur + amt;
+  if (action === "draw") next[fieldId] = Math.max(0, cur - amt);
+  upsertSnapshot(next);
+  refreshUi();
+  resetForm(next);
+}
+
+/* ─── BUDGET ────────────────────────────────────────────────── */
+function buildBudgetTargetInputs() {
+  budgetTargetsEl.innerHTML = budgetCategories.map(c => `
+    <label>${c.label}<input type="number" step="0.01" data-budget-target="${c.id}" placeholder="0"></label>
+  `).join("");
+
+  expenseCategoryInput.innerHTML = budgetCategories.map(c =>
+    `<option value="${c.id}">${c.label}</option>`
+  ).join("");
+}
+
+function fillBudgetTargets() {
+  const state = getBudgetState();
+  budgetCategories.forEach(c => {
+    const el = budgetTargetsEl.querySelector(`[data-budget-target="${c.id}"]`);
+    if (el) el.value = parseAmount(state.targets[c.id]).toFixed(2);
+  });
+}
+
+function renderBudgetSection() {
+  const state = getBudgetState();
+  const planned = budgetCategories.reduce((s, c) => s + parseAmount(state.targets[c.id]), 0);
+  const spent   = state.expenses.reduce((s, e) => s + parseAmount(e.amount), 0);
+  budgetPlannedTotalEl.textContent  = formatCurrency(planned);
+  budgetSpentTotalEl.textContent    = formatCurrency(spent);
+  budgetRemainingTotalEl.textContent= formatCurrency(planned - spent);
+
+  budgetCategoryProgressEl.innerHTML = budgetCategories.map(c => {
+    const p = parseAmount(state.targets[c.id]);
+    const s = state.expenses.filter(e => e.category === c.id).reduce((a, e) => a + parseAmount(e.amount), 0);
+    const pct = p > 0 ? Math.min((s / p) * 100, 100) : 0;
+    const over = s > p && p > 0;
+    return `
+      <article class="card progress-card">
+        <div class="progress-card-top">
+          <span class="progress-cat">${c.label}</span>
+          <span class="progress-amounts">${formatCurrency(s)} / ${formatCurrency(p)}</span>
+        </div>
+        <div class="progress-bar-track">
+          <div class="progress-bar-fill ${over ? "over" : ""}" style="width:${pct}%"></div>
+        </div>
+        <div class="progress-note">${over ? "⚠ Over budget" : "Remaining"}: ${formatCurrency(Math.abs(p - s))}</div>
+      </article>
+    `;
+  }).join("");
+
+  if (!state.expenses.length) { renderEmptyState(expenseHistoryEl, "Add your first expense to start tracking."); return; }
+
+  expenseHistoryEl.innerHTML = [...state.expenses]
+    .sort((a, b) => new Date(b.date) - new Date(a.date))
+    .map(e => {
+      const catLabel = budgetCategories.find(c => c.id === e.category)?.label || e.category;
+      return `
+        <article class="card expense-card">
+          <div>
+            <p>${formatDate(e.date)}</p>
+            <strong>${formatCurrency(e.amount)}</strong>
+          </div>
+          <div>
+            <span>${catLabel}</span>
+            <p>${e.note || "No note"}</p>
+          </div>
+          <button class="danger sm" data-expense-delete="${e.id}">Delete</button>
+        </article>
+      `;
+    }).join("");
+}
+
+function saveBudgetTargets() {
+  const state = getBudgetState();
+  const next = {};
+  budgetCategories.forEach(c => {
+    const el = budgetTargetsEl.querySelector(`[data-budget-target="${c.id}"]`);
+    next[c.id] = parseAmount(el?.value);
+  });
+  saveBudgetState({ ...state, targets: next });
+  renderBudgetSection();
+}
+
+function addExpenseFromForm() {
+  const amount = parseAmount(expenseAmountInput.value);
+  if (!amount) { expenseAmountInput.focus(); return; }
+  const state = getBudgetState();
+  const expense = { id: crypto.randomUUID(), date: expenseDateInput.value || getTodayString(), category: expenseCategoryInput.value, amount, note: expenseNoteInput.value.trim() };
+  saveBudgetState({ ...state, expenses: [...state.expenses, expense] });
+  expenseForm.reset();
+  expenseDateInput.value = getTodayString();
+  renderBudgetSection();
+}
+
+function deleteExpense(id) {
+  const state = getBudgetState();
+  saveBudgetState({ ...state, expenses: state.expenses.filter(e => e.id !== id) });
+  renderBudgetSection();
+}
+
+/* ─── CALCULATORS ───────────────────────────────────────────── */
+function updateGoldCalculator(save = true) {
+  const g = parseAmount(goldGramsInput.value), p = parseAmount(goldGramPriceInput.value), total = g * p;
+  goldCalculatedTotalEl.textContent = formatCurrency(total);
+  goldCalculatorNoteEl.textContent = total > 0 ? `${formatNumber(g)} gr × ${formatCurrency(p)} = ${formatCurrency(total)}` : "Enter grams and price per gram.";
+  if (save) saveCalculatorState({ ...getCalculatorState(), goldGrams: goldGramsInput.value, goldGramPrice: goldGramPriceInput.value });
+  return total;
+}
+
+function updateAllocationCalculator(save = true) {
+  const salary = parseAmount(weeklySalaryInput.value);
+  const gp = parseAmount(goldTargetPercentInput.value), sp = parseAmount(stocksTargetPercentInput.value);
+  const combined = gp + sp, emerg = Math.max(0, 100 - combined), invalid = combined > 100;
+  emergencyTargetPercentInput.value = emerg.toFixed(2).replace(/\.00$/, "");
+  allocationWarningEl.hidden = !invalid;
+  goldAllocationTotalEl.textContent      = formatCurrency(invalid ? 0 : salary * gp / 100);
+  stocksAllocationTotalEl.textContent    = formatCurrency(invalid ? 0 : salary * sp / 100);
+  emergencyAllocationTotalEl.textContent = formatCurrency(invalid ? 0 : salary * emerg / 100);
+  if (save) saveCalculatorState({ ...getCalculatorState(), weeklySalary: weeklySalaryInput.value, goldTargetPercent: goldTargetPercentInput.value, stocksTargetPercent: stocksTargetPercentInput.value });
+}
+
+function restoreCalculatorInputs() {
+  const s = getCalculatorState();
+  setInputValue(goldGramsInput, s.goldGrams);
+  setInputValue(goldGramPriceInput, s.goldGramPrice);
+  setInputValue(weeklySalaryInput, s.weeklySalary);
+  setInputValue(goldTargetPercentInput, s.goldTargetPercent ?? "20");
+  setInputValue(stocksTargetPercentInput, s.stocksTargetPercent ?? "50");
+}
+
+/* ─── TABS ──────────────────────────────────────────────────── */
+function switchTab(name) {
+  tabButtons.forEach(b => b.classList.toggle("active", b.dataset.tabTarget === name));
+  tabPanels.forEach(p => p.classList.toggle("active", p.dataset.tabPanel === name));
+}
+
+/* ─── REFRESH ───────────────────────────────────────────────── */
+function refreshUi() {
+  const snaps = sortSnapshots(getSnapshots());
+  renderSummary(snaps[0], snaps[1]);
+  renderTrendChart(snaps);
+  renderHistory(snaps);
+}
+
+/* ─── SAMPLE DATA ───────────────────────────────────────────── */
+function loadSampleData() {
+  const samples = [
+    { id: crypto.randomUUID(), date: "2026-04-17", notes: "Built this tracker, entered starting balances.", "main-account": 2450, "savings-account": 11200, "cash-account": 180, "gold-holdings": 22150, "stocks-investment": 4680, "crypto-investment": 920, "other-investment": 300, "wings-debt": 1800, "axess-debt": 1200, "enpara-debt": 950, "other-debt": 850 },
+    { id: crypto.randomUUID(), date: "2026-04-10", notes: "Moved some money into savings, added to funds.", "main-account": 2600, "savings-account": 10850, "cash-account": 220, "gold-holdings": 21700, "stocks-investment": 4510, "crypto-investment": 870, "other-investment": 300, "wings-debt": 2100, "axess-debt": 1250, "enpara-debt": 1100, "other-debt": 750 },
+    { id: crypto.randomUUID(), date: "2026-04-03", notes: "Received gold-sharing group payment.", "main-account": 2200, "savings-account": 10500, "cash-account": 350, "gold-holdings": 19900, "stocks-investment": 4200, "crypto-investment": 800, "other-investment": 300, "wings-debt": 2300, "axess-debt": 1400, "enpara-debt": 1200, "other-debt": 700 },
+  ];
+  saveSnapshots(samples.map(normalizeSnapshot));
+  refreshUi();
+  resetForm(getLatestSnapshot());
+}
+
+/* ─── EVENTS ────────────────────────────────────────────────── */
+form.addEventListener("submit", e => {
+  e.preventDefault();
+  if (!dateInput.value) { dateInput.focus(); return; }
+  const s = buildSnapshotFromForm();
+  upsertSnapshot(s);
+  refreshUi();
+  resetForm(s);
+});
+
+historyEl.addEventListener("click", e => {
+  const btn = e.target;
+  if (btn instanceof HTMLButtonElement && btn.dataset.id) {
+    saveSnapshots(getSnapshots().filter(s => s.id !== btn.dataset.id));
+    refreshUi();
+    resetForm(getLatestSnapshot());
+  }
+});
+
+currentBreakdownEl.addEventListener("click", e => {
+  const btn = e.target;
+  if (!(btn instanceof HTMLButtonElement)) return;
+  const { action, field } = btn.dataset;
+  if (!action || !field) return;
+  const row = btn.closest(".breakdown-row");
+  if (!row) return;
+  if (action === "set") {
+    const el = row.querySelector('[data-role="set-input"]');
+    if (el) updateFieldBalance(field, action, el.value);
+    return;
+  }
+  const el = row.querySelector('[data-role="delta-input"]');
+  if (!(el instanceof HTMLInputElement) || !hasValue(el.value)) { el?.focus(); return; }
+  updateFieldBalance(field, action, el.value);
+});
+
+loadSampleButton.addEventListener("click", loadSampleData);
+
+clearDataButton.addEventListener("click", () => {
+  if (!confirm("Clear all saved data? This removes all snapshots from this browser.")) return;
+  localStorage.removeItem(STORAGE_KEY);
+  refreshUi();
+  resetForm();
+});
+
+themeToggleButton.addEventListener("click", () => {
+  const cur = document.documentElement.dataset.theme;
+  const next = cur === "dark" ? "light" : "dark";
+  localStorage.setItem(THEME_STORAGE_KEY, next);
+  applyTheme(next);
+});
+
+tabButtons.forEach(b => b.addEventListener("click", () => switchTab(b.dataset.tabTarget)));
+
+[goldGramsInput, goldGramPriceInput].forEach(el => el.addEventListener("input", () => updateGoldCalculator()));
+[weeklySalaryInput, goldTargetPercentInput, stocksTargetPercentInput].forEach(el => el.addEventListener("input", () => updateAllocationCalculator()));
+
+applyGoldValueButton.addEventListener("click", () => {
+  const v = updateGoldCalculator();
+  document.getElementById("gold-holdings").value = v ? v.toFixed(2) : "";
+});
+
+saveBudgetTargetsButton.addEventListener("click", saveBudgetTargets);
+
+expenseForm.addEventListener("submit", e => { e.preventDefault(); addExpenseFromForm(); });
+
+expenseHistoryEl.addEventListener("click", e => {
+  const btn = e.target;
+  if (btn instanceof HTMLButtonElement && btn.dataset.expenseDelete) deleteExpense(btn.dataset.expenseDelete);
+});
+
+/* ─── CSV EXPORT ────────────────────────────────────────────── */
+function exportCsv() {
+  const snapshots = sortSnapshots(getSnapshots());
+  if (!snapshots.length) { alert("No snapshots to export yet."); return; }
+
+  const headers = [
+    "Date", "Net Worth",
+    ...fields.map(f => f.label),
+    "Notes"
+  ];
+
+  const rows = snapshots.map(s => {
+    const nw = getNetWorth(s);
+    return [
+      s.date,
+      nw.toFixed(2),
+      ...fields.map(f => parseAmount(s[f.id]).toFixed(2)),
+      `"${(s.notes || "").replace(/"/g, '""')}"`,
+    ];
+  });
+
+  const csv = [headers.join(","), ...rows.map(r => r.join(","))].join("\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }); // BOM for Excel UTF-8
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = `alpi-finance-${getTodayString()}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+document.getElementById("export-csv-btn").addEventListener("click", exportCsv);
+
+/* ─── INVESTMENTS (MANUAL) ──────────────────────────────────── */
+const INVESTMENTS_KEY     = "alpi-finance-investments";
+const INV_HISTORY_KEY     = "alpi-finance-inv-history";
+
+function getHoldings()      { return parseStoredJson(INVESTMENTS_KEY, []); }
+function saveHoldings(h)    { localStorage.setItem(INVESTMENTS_KEY, JSON.stringify(h)); }
+function getInvHistory()    { return parseStoredJson(INV_HISTORY_KEY, []); }
+function saveInvHistory(h)  { localStorage.setItem(INV_HISTORY_KEY, JSON.stringify(h)); }
+
+const invTotalTryEl     = document.getElementById("inv-total-try");
+const invPositionsEl    = document.getElementById("inv-positions-count");
+const invDayChangeEl    = document.getElementById("inv-day-change");
+const invDayChangePctEl = document.getElementById("inv-day-change-pct");
+const invLastRefreshEl  = document.getElementById("inv-last-refresh");
+const invSyncBanner     = document.getElementById("inv-sync-banner");
+const invSyncValue      = document.getElementById("inv-sync-value");
+const invSyncBtn        = document.getElementById("inv-sync-btn");
+const invTickerInput    = document.getElementById("inv-ticker-input");
+const invSharesInput    = document.getElementById("inv-shares-input");
+const invPriceInput     = document.getElementById("inv-price-input");
+const invCostInput      = document.getElementById("inv-cost-input");
+const invAddBtn         = document.getElementById("inv-add-btn");
+const invHoldingsList   = document.getElementById("inv-holdings-list");
+const invTrendLine      = document.getElementById("inv-line");
+const invTrendArea      = document.getElementById("inv-area");
+const invTrendPoints    = document.getElementById("inv-points");
+const invChartLabels    = document.getElementById("inv-chart-labels");
+const invChartCaption   = document.getElementById("inv-chart-caption");
+const invGainLossBars   = document.getElementById("inv-gainloss-bars");
+
+function calcPortfolioTotal(holdings) {
+  return holdings.reduce((s, h) => s + parseAmount(h.price) * parseAmount(h.shares), 0);
+}
+
+function pushInvHistoryPoint(total) {
+  const history = getInvHistory();
+  const now = getTodayString();
+  // Only one snapshot per day — replace if same date
+  const filtered = history.filter(p => p.date !== now);
+  filtered.push({ date: now, total });
+  // Keep last 60 points
+  saveInvHistory(filtered.slice(-60));
+}
+
+function renderInvChart() {
+  const history = getInvHistory();
+  if (history.length < 2) {
+    invTrendLine.setAttribute("d", "");
+    invTrendArea.setAttribute("d", "");
+    invTrendPoints.innerHTML = "";
+    invChartLabels.innerHTML = "";
+    invChartCaption.textContent = history.length === 1 ? "Update again tomorrow to build your chart." : "Update prices to build history.";
+    return;
+  }
+
+  const sorted = [...history].sort((a, b) => new Date(a.date) - new Date(b.date));
+  const vals   = sorted.map(p => p.total);
+  const minV   = Math.min(...vals), maxV = Math.max(...vals);
+  const range  = maxV - minV || 1;
+  const W = 640, H = 180, PAD = { t: 16, r: 16, b: 32, l: 16 };
+  const uw = W - PAD.l - PAD.r, uh = H - PAD.t - PAD.b;
+
+  const pts = sorted.map((p, i) => ({
+    x: PAD.l + (sorted.length === 1 ? uw / 2 : (uw * i) / (sorted.length - 1)),
+    y: PAD.t + ((maxV - p.total) / range) * uh,
+    p,
+  }));
+
+  const linePath = pts.map((p, i) => `${i === 0 ? "M" : "L"} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`).join(" ");
+  const areaPath = `${linePath} L ${pts[pts.length-1].x.toFixed(1)} ${(H-PAD.b).toFixed(1)} L ${pts[0].x.toFixed(1)} ${(H-PAD.b).toFixed(1)} Z`;
+
+  invTrendLine.setAttribute("d", linePath);
+  invTrendArea.setAttribute("d", areaPath);
+  invTrendPoints.innerHTML = pts.map(p => `<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="4" fill="var(--bg)" stroke="#2DD9A5" stroke-width="2.5"/>`).join("");
+  invChartLabels.innerHTML = sorted.map(p => `
+    <div><span>${formatDate(p.date)}</span><strong>${formatCurrency(p.total)}</strong></div>
+  `).join("");
+  invChartCaption.textContent = `${sorted.length} price update${sorted.length !== 1 ? "s" : ""} recorded`;
+}
+
+function renderGainLossBars() {
+  const holdings = getHoldings();
+  const withCost = holdings.filter(h => h.costBasis > 0 && h.price > 0);
+
+  if (!withCost.length) {
+    invGainLossBars.innerHTML = `<p style="font-size:0.8rem;color:var(--muted);padding:0.5rem 0;">Add an avg buy price to see gain/loss per holding.</p>`;
+    return;
+  }
+
+  // Find max absolute gain/loss for scaling bars
+  const glVals = withCost.map(h => (parseAmount(h.price) - parseAmount(h.costBasis)) * parseAmount(h.shares));
+  const maxAbs = Math.max(...glVals.map(Math.abs)) || 1;
+
+  invGainLossBars.innerHTML = withCost.map(h => {
+    const price = parseAmount(h.price);
+    const cost  = parseAmount(h.costBasis);
+    const shares= parseAmount(h.shares);
+    const gl    = (price - cost) * shares;
+    const glPct = cost > 0 ? ((price - cost) / cost) * 100 : 0;
+    const isGain = gl >= 0;
+    const barPct = Math.min(Math.abs(gl) / maxAbs * 100, 100);
+    const color  = isGain ? "var(--green)" : "var(--red)";
+
+    return `
+      <div style="display:grid;gap:0.25rem;">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:0.5rem;">
+          <span style="font-family:'Syne',sans-serif;font-weight:700;font-size:0.85rem;">${h.symbol}</span>
+          <span style="font-family:'DM Mono',monospace;font-size:0.82rem;color:${color};">
+            ${isGain ? "+" : ""}${formatCurrency(gl)} (${isGain ? "+" : ""}${glPct.toFixed(2)}%)
+          </span>
+        </div>
+        <div style="height:8px;background:rgba(255,255,255,0.06);border-radius:4px;overflow:hidden;">
+          <div style="height:100%;width:${barPct}%;background:${color};border-radius:4px;transition:width 0.4s ease;"></div>
+        </div>
+        <div style="font-size:0.7rem;color:var(--muted);">
+          ${formatNumber(shares)} shares · cost ₺${formatNumber(cost)} · now ₺${formatNumber(price)}
+        </div>
+      </div>
+    `;
+  }).join("");
+}
+
+function renderHoldings() {
+  const holdings = getHoldings();
+
+  if (!holdings.length) {
+    invHoldingsList.innerHTML = `<p class="empty-state">No holdings yet. Add your first position above.</p>`;
+    invTotalTryEl.textContent  = formatCurrency(0);
+    invPositionsEl.textContent = "0 positions";
+    invDayChangeEl.textContent = "—";
+    invDayChangePctEl.textContent = "Enter cost basis to calculate";
+    invSyncBanner.hidden = true;
+    renderGainLossBars();
+    renderInvChart();
+    return;
+  }
+
+  const total   = calcPortfolioTotal(holdings);
+  const hasCost = holdings.some(h => h.costBasis > 0);
+  const costTotal = hasCost
+    ? holdings.reduce((s, h) => s + parseAmount(h.costBasis) * parseAmount(h.shares), 0)
+    : null;
+  const totalGL   = costTotal ? total - costTotal : null;
+  const totalGLPct = costTotal > 0 ? ((total - costTotal) / costTotal) * 100 : null;
+
+  invTotalTryEl.textContent  = formatCurrency(total);
+  invPositionsEl.textContent = `${holdings.length} position${holdings.length !== 1 ? "s" : ""}`;
+  invSyncBanner.hidden = false;
+  invSyncValue.textContent = formatCurrency(total);
+
+  if (totalGL !== null) {
+    const isGain = totalGL >= 0;
+    invDayChangeEl.textContent    = (isGain ? "+" : "") + formatCurrency(totalGL);
+    invDayChangeEl.style.color    = isGain ? "var(--green)" : "var(--red)";
+    invDayChangePctEl.textContent = (isGain ? "+" : "") + totalGLPct.toFixed(2) + "% vs cost basis";
+  } else {
+    invDayChangeEl.textContent    = "—";
+    invDayChangeEl.style.color    = "";
+    invDayChangePctEl.textContent = "Enter cost basis to calculate";
+  }
+
+  invHoldingsList.innerHTML = holdings.map((h, idx) => {
+    const price  = parseAmount(h.price);
+    const shares = parseAmount(h.shares);
+    const cost   = parseAmount(h.costBasis);
+    const value  = price * shares;
+    const gl     = cost > 0 ? (price - cost) * shares : null;
+    const glPct  = cost > 0 ? ((price - cost) / cost) * 100 : null;
+    const glCls  = gl == null ? "change-flat" : gl >= 0 ? "change-up" : "change-down";
+    const glTxt  = gl == null ? "—"
+      : `${gl >= 0 ? "+" : ""}${formatCurrency(gl)} (${glPct >= 0 ? "+" : ""}${glPct.toFixed(2)}%)`;
+
+    return `
+      <article class="card holding-card" style="grid-template-columns:auto 1fr auto auto;">
+        <div>
+          <div class="holding-ticker">${h.symbol}</div>
+          <div class="holding-name">${formatNumber(shares)} shares</div>
+          <span class="change-badge ${glCls}" style="margin-top:0.3rem;">${glTxt}</span>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.5rem;align-items:end;">
+          <label style="font-size:0.73rem;color:var(--muted);gap:0.2rem;">
+            Current price (₺)
+            <input type="number" step="0.01" value="${price || ""}" data-price-idx="${idx}" placeholder="0.00"
+              style="font-family:'DM Mono',monospace;font-size:0.88rem;padding:0.4rem 0.6rem;">
+          </label>
+          <label style="font-size:0.73rem;color:var(--muted);gap:0.2rem;">
+            Avg buy price (₺)
+            <input type="number" step="0.01" value="${cost || ""}" data-cost-idx="${idx}" placeholder="0.00"
+              style="font-family:'DM Mono',monospace;font-size:0.88rem;padding:0.4rem 0.6rem;">
+          </label>
+          <button class="secondary sm" data-update-idx="${idx}" style="width:fit-content;">Update</button>
+        </div>
+        <div class="holding-value-block">
+          <div class="holding-total">${formatCurrency(value)}</div>
+          <div class="holding-shares">@ ₺${formatNumber(price)}</div>
+        </div>
+        <button class="danger sm" data-holding-delete="${idx}">✕</button>
+      </article>
+    `;
+  }).join("");
+
+  renderGainLossBars();
+  renderInvChart();
+}
+
+function addHolding() {
+  const symbol = invTickerInput.value.trim().toUpperCase();
+  const shares = parseAmount(invSharesInput.value);
+  const price  = parseAmount(invPriceInput.value);
+  const cost   = parseAmount(invCostInput.value);
+  if (!symbol || !shares) { invTickerInput.focus(); return; }
+
+  const holdings = getHoldings();
+  holdings.push({ symbol, shares, price: price || 0, costBasis: cost || 0, prevPrice: null });
+  saveHoldings(holdings);
+
+  if (price > 0) {
+    pushInvHistoryPoint(calcPortfolioTotal(holdings));
+  }
+
+  renderHoldings();
+  invTickerInput.value = "";
+  invSharesInput.value = "";
+  invPriceInput.value  = "";
+  invCostInput.value   = "";
+  invLastRefreshEl.textContent = new Date().toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit" });
+}
+
+invHoldingsList.addEventListener("click", e => {
+  const btn = e.target;
+  if (!(btn instanceof HTMLButtonElement)) return;
+
+  if (btn.dataset.holdingDelete !== undefined) {
+    const idx = parseInt(btn.dataset.holdingDelete);
+    const holdings = getHoldings();
+    holdings.splice(idx, 1);
+    saveHoldings(holdings);
+    renderHoldings();
+    return;
+  }
+
+  if (btn.dataset.updateIdx !== undefined) {
+    const idx      = parseInt(btn.dataset.updateIdx);
+    const priceEl  = invHoldingsList.querySelector(`[data-price-idx="${idx}"]`);
+    const costEl   = invHoldingsList.querySelector(`[data-cost-idx="${idx}"]`);
+    const holdings = getHoldings();
+    holdings[idx]  = {
+      ...holdings[idx],
+      prevPrice:  holdings[idx].price,
+      price:      parseAmount(priceEl?.value),
+      costBasis:  parseAmount(costEl?.value),
+    };
+    saveHoldings(holdings);
+    pushInvHistoryPoint(calcPortfolioTotal(holdings));
+    renderHoldings();
+    invLastRefreshEl.textContent = new Date().toLocaleTimeString("tr-TR", { hour:"2-digit", minute:"2-digit" });
+  }
+});
+
+invAddBtn.addEventListener("click", addHolding);
+invTickerInput.addEventListener("keydown", e => { if (e.key === "Enter") addHolding(); });
+
+invSyncBtn.addEventListener("click", () => {
+  const total = calcPortfolioTotal(getHoldings());
+  const stocksInput = document.getElementById("stocks-investment");
+  if (stocksInput) {
+    stocksInput.value = total.toFixed(2);
+    switchTab("dashboard");
+    stocksInput.scrollIntoView({ behavior:"smooth", block:"center" });
+    stocksInput.style.borderColor = "var(--green)";
+    setTimeout(() => { stocksInput.style.borderColor = ""; }, 2000);
+  }
+});
+
+/* ─── INIT ──────────────────────────────────────────────────── */
+initTheme();
+buildBudgetTargetInputs();
+fillBudgetTargets();
+restoreCalculatorInputs();
+updateGoldCalculator(false);
+updateAllocationCalculator(false);
+expenseDateInput.value = getTodayString();
+resetForm();
+renderBudgetSection();
+renderHoldings();
+renderInvChart();
+renderGainLossBars();
+refreshUi();
+</script>
+</body>
+</html>
